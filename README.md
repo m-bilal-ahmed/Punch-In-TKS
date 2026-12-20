@@ -71,7 +71,7 @@ The **Simulator** button in the banner opens these tools:
 - Leave a badge on the reader; glare during reading; present twice.
 - Blurry, dim or tilted outcomes; unreadable name; misread ID; different name for a known ID; badge removed too soon.
 - Connect or disconnect the scanner.
-- Shift the clock (+1 h, +8 h, +15 h) to test overnight shifts and maximum shifts.
+- Shift the clock (+1 h, +8 h, +15 h) to test overnight shifts. To test maximum shifts, set `attendance.maxShiftHours` in `config/simulation.config.js`; it is `null` (off) by default.
 - Inject storage faults (full, unverifiable write, unavailable).
 - Clear simulation records; view timing readouts.
 

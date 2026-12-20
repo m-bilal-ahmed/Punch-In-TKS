@@ -38,8 +38,8 @@ export default {
 
   attendance: {
     duplicateCooldownSeconds: 15,
-    /** Enabled here (fictional value) so missed check-outs can be exercised. */
-    maxShiftHours: 14,
+    /** Disabled, matching production. Set a number of hours to exercise missed check-outs. */
+    maxShiftHours: null,
   },
 
   display: {
