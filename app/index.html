@@ -58,12 +58,10 @@
     <symbol id="i-shield" viewBox="0 0 24 24">
       <path d="M12 3 5 5.75v5.5c0 4.5 2.9 8.2 7 9.75 4.1-1.55 7-5.25 7-9.75v-5.5L12 3Z"/>
     </symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24">
-      <rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>
+    <symbol id="i-sheet" viewBox="0 0 24 24">
+      <rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17"/><path d="M3.5 14.5h17"/><path d="M9.5 9v11"/>
     </symbol>
-    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/></symbol>
     <symbol id="i-excel" viewBox="0 0 24 24">
       <path class="xl-sheet" d="M9 3.25h8.25l3.5 3.5V19.5a1.25 1.25 0 0 1-1.25 1.25H9A1.25 1.25 0 0 1 7.75 19.5v-2" />
       <path class="xl-sheet" d="M7.75 6.5V4.5A1.25 1.25 0 0 1 9 3.25"/>
@@ -86,49 +84,85 @@
         <span class="brand-sep" aria-hidden="true"></span>
         <span class="brand-location" id="terminalLocation">Control Room</span>
       </div>
-      <div class="topbar-end">
-        <div class="scanner-status" id="scannerStatus" data-tone="off" role="status">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span class="status-label" id="scannerLabel">Starting</span>
-        </div>
-        <span class="topbar-divider" aria-hidden="true"></span>
-        <button class="icon-btn" id="exportBtn" type="button" aria-label="Attendance records and Excel export" aria-describedby="exportTip">
-          <svg class="excel-icon" aria-hidden="true"><use href="#i-excel"/></svg>
-          <span class="tooltip" role="tooltip" id="exportTip">Export to Excel</span>
-        </button>
-      </div>
+      <button class="icon-btn" id="exportBtn" type="button" aria-label="Download attendance as Excel (.xlsx)" aria-describedby="exportTip">
+        <svg class="excel-icon" aria-hidden="true"><use href="#i-excel"/></svg>
+        <span class="tooltip" role="tooltip" id="exportTip">Export to Excel</span>
+      </button>
     </header>
 
-    <main class="stage">
-      <div class="ambient" aria-hidden="true"></div>
-
-      <section class="clock" aria-label="Current time">
-        <div class="clock-time" id="clockTime">
-          <span class="clock-hm" id="clockHM">--:--</span>
-          <span class="clock-side">
-            <span class="clock-sec" id="clockSec">--</span>
-            <span class="clock-period" id="clockPeriod"></span>
-          </span>
+    <main class="dashboard">
+      <!-- Left: scanning terminal -->
+      <section class="kiosk-pane" aria-label="Badge scanner">
+        <div class="pane-head">
+          <div class="scanner-status" id="scannerStatus" data-tone="off" role="status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="status-label" id="scannerLabel">Starting</span>
+          </div>
         </div>
-        <p class="clock-date" id="clockDate">&nbsp;</p>
+
+        <div class="kiosk-body">
+          <div class="ambient" aria-hidden="true"></div>
+
+          <section class="clock" aria-label="Current time">
+            <div class="clock-time" id="clockTime">
+              <span class="clock-hm" id="clockHM">--:--</span>
+              <span class="clock-side">
+                <span class="clock-sec" id="clockSec">--</span>
+                <span class="clock-period" id="clockPeriod"></span>
+              </span>
+            </div>
+            <p class="clock-date" id="clockDate">&nbsp;</p>
+          </section>
+
+          <section class="panel" id="panel" aria-live="assertive" aria-atomic="true">
+            <div class="panel-visual" aria-hidden="true">
+              <svg class="reader" viewBox="0 0 96 96">
+                <path class="reader-frame" d="M14 28V19a5 5 0 0 1 5-5h9M68 14h9a5 5 0 0 1 5 5v9M82 68v9a5 5 0 0 1-5 5h-9M28 82h-9a5 5 0 0 1-5-5v-9"/>
+                <rect class="reader-card" x="31" y="19" width="34" height="58" rx="4.5"/>
+                <rect class="reader-slot" x="42" y="25.5" width="12" height="2.5" rx="1.25"/>
+                <path class="reader-text" d="M38.5 55h19M38.5 62.5h12.5"/>
+                <rect class="reader-beam" x="21" y="47.25" width="54" height="1.5" rx="0.75"/>
+              </svg>
+              <div class="disc"><svg><use id="discIcon" href="#i-check-in"/></svg></div>
+            </div>
+            <p class="panel-eyebrow" id="panelEyebrow"></p>
+            <h1 class="panel-title" id="panelTitle">Starting</h1>
+            <div class="panel-meta" id="panelMeta"></div>
+            <p class="panel-hint" id="panelHint"></p>
+            <div class="panel-timer" id="panelTimer" aria-hidden="true"><span></span></div>
+          </section>
+        </div>
       </section>
 
-      <section class="panel" id="panel" aria-live="assertive" aria-atomic="true">
-        <div class="panel-visual" aria-hidden="true">
-          <svg class="reader" viewBox="0 0 96 96">
-            <path class="reader-frame" d="M14 28V19a5 5 0 0 1 5-5h9M68 14h9a5 5 0 0 1 5 5v9M82 68v9a5 5 0 0 1-5 5h-9M28 82h-9a5 5 0 0 1-5-5v-9"/>
-            <rect class="reader-card" x="31" y="19" width="34" height="58" rx="4.5"/>
-            <rect class="reader-slot" x="42" y="25.5" width="12" height="2.5" rx="1.25"/>
-            <path class="reader-text" d="M38.5 55h19M38.5 62.5h12.5"/>
-            <rect class="reader-beam" x="21" y="47.25" width="54" height="1.5" rx="0.75"/>
-          </svg>
-          <div class="disc"><svg><use id="discIcon" href="#i-check-in"/></svg></div>
+      <!-- Right: attendance timesheet -->
+      <section class="sheet-pane" aria-labelledby="sheetTitle">
+        <div class="pane-head sheet-head">
+          <div class="sheet-heading">
+            <h2 class="sheet-title" id="sheetTitle">Attendance</h2>
+            <p class="sheet-sub" id="sheetSub"></p>
+          </div>
+          <p class="sheet-order">Most recent first</p>
         </div>
-        <p class="panel-eyebrow" id="panelEyebrow"></p>
-        <h1 class="panel-title" id="panelTitle">Starting</h1>
-        <div class="panel-meta" id="panelMeta"></div>
-        <p class="panel-hint" id="panelHint"></p>
-        <div class="panel-timer" id="panelTimer" aria-hidden="true"><span></span></div>
+
+        <div class="sheet-scroll" id="sheetScroll" tabindex="0" aria-label="Attendance sessions">
+          <table class="sheet-table">
+            <colgroup>
+              <col class="c-name"><col class="c-id"><col class="c-in"><col class="c-out">
+            </colgroup>
+            <thead>
+              <tr><th scope="col">Employee Name</th><th scope="col">Badge ID</th><th scope="col">Check-In</th><th scope="col">Check-Out</th></tr>
+            </thead>
+            <tbody id="sheetRows"></tbody>
+          </table>
+
+          <div class="sheet-empty" id="sheetEmpty" hidden>
+            <svg aria-hidden="true"><use href="#i-sheet"/></svg>
+            <p class="sheet-empty-title" id="sheetEmptyTitle">No attendance yet</p>
+            <p class="sheet-empty-text" id="sheetEmptyText">Sessions appear here as badges are presented.</p>
+          </div>
+        </div>
+
+        <p class="sheet-note" id="sheetNote" hidden></p>
       </section>
     </main>
 
@@ -149,53 +183,6 @@
       <p class="overlay-text" id="overlayText"></p>
     </div>
   </div>
-
-  <!-- PIN gate (optional). -->
-  <dialog class="pin-dialog" id="pinDialog" aria-labelledby="pinTitle">
-    <form method="dialog" id="pinForm" novalidate>
-      <div class="pin-body">
-        <div class="pin-icon"><svg aria-hidden="true"><use href="#i-lock"/></svg></div>
-        <h2 id="pinTitle">Enter PIN</h2>
-        <p class="pin-sub">Required to view attendance records and export.</p>
-        <label class="visually-hidden" for="pinInput">PIN</label>
-        <input class="pin-input" id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="12" spellcheck="false">
-        <p class="pin-error" id="pinError" role="alert"></p>
-      </div>
-      <div class="dialog-actions">
-        <button class="btn" type="button" id="pinCancel">Cancel</button>
-        <button class="btn btn-primary" type="submit" id="pinSubmit">Unlock</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Attendance records and export. -->
-  <dialog class="records-dialog" id="recordsDialog" aria-labelledby="recordsTitle">
-    <header class="records-head">
-      <div>
-        <h2 class="records-title" id="recordsTitle">Attendance records</h2>
-        <p class="records-sub" id="recordsSub"></p>
-      </div>
-      <button class="icon-btn" type="button" id="recordsClose" aria-label="Close records">
-        <svg aria-hidden="true"><use href="#i-close"/></svg>
-      </button>
-    </header>
-    <div class="records-body" id="recordsBody" tabindex="0" aria-label="Attendance sessions">
-      <table class="records-table">
-        <thead>
-          <tr><th scope="col">Employee name</th><th scope="col">Badge ID</th><th scope="col">Check-in</th><th scope="col">Check-out</th></tr>
-        </thead>
-        <tbody id="recordsRows"></tbody>
-      </table>
-      <p class="records-empty" id="recordsEmpty" hidden>No attendance has been recorded yet.</p>
-    </div>
-    <footer class="records-foot">
-      <p class="records-note" id="recordsNote">Exporting never changes stored records.</p>
-      <button class="btn btn-primary" type="button" id="exportXlsx">
-        <svg class="excel-icon" aria-hidden="true"><use href="#i-excel"/></svg>
-        Export to Excel
-      </button>
-    </footer>
-  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden>
     <svg aria-hidden="true"><use id="toastIcon" href="#i-check"/></svg>

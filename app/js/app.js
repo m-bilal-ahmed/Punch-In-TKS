@@ -8,13 +8,12 @@
 import config from '../config.js';
 import { compileIdPattern } from './validation.js';
 import { LocalStorageSessionStore } from './storage.js';
-import { KioskController } from './kiosk-controller.js';
+import { KioskController, View } from './kiosk-controller.js';
 import { createProductionScanner } from './scanner/scanner.js';
 import { acquireInstanceLock } from './instance-lock.js';
 import { createFormatter } from './format.js';
 import { createUI, autoHideCursor, keepScreenAwake } from './ui.js';
-import { createAdmin } from './admin.js';
-import { createPinGate } from './pin.js';
+import { createTimesheet } from './timesheet.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -42,10 +41,6 @@ function checkConfig(c) {
   const max = c?.attendance?.maxShiftHours;
   if (max !== null && !(typeof max === 'number' && max > 0)) problems.push('attendance.maxShiftHours must be null or a positive number.');
   if (!(c?.attendance?.duplicateCooldownSeconds >= 0)) problems.push('attendance.duplicateCooldownSeconds must be zero or more.');
-  const pin = c?.admin?.pin;
-  if (pin !== null && !(pin && typeof pin.salt === 'string' && /^[0-9a-f]{64}$/.test(pin.hash))) {
-    problems.push('admin.pin must be null or the object printed by "npm run hash-pin".');
-  }
   return problems;
 }
 
@@ -66,11 +61,11 @@ async function start({ ui, fmt, simulation, degradedLock }) {
   }
   const store = new LocalStorageSessionStore({ key: storageKey, storage });
 
-  let admin = { isOpen: () => false, close() {}, refresh() {} };
+  const timesheet = createTimesheet({ store, config, fmt, now: clock.now, simulation, ui });
 
   const scanner = simulation
     ? (await import('./scanner/simulator.js')).createSimulatedScanner()
-    : createProductionScanner(config, { isInputBlocked: () => admin.isOpen() });
+    : createProductionScanner(config);
 
   const caps = scanner.capabilities;
   let lastMetrics = null;
@@ -96,7 +91,10 @@ async function start({ ui, fmt, simulation, degradedLock }) {
     capabilities: caps,
     render: (view, data) => {
       ui.render(view, data);
-      admin.refresh();
+      // The timesheet updates as soon as a check-in or check-out has been saved.
+      if ((view === View.CHECKED_IN || view === View.CHECKED_OUT) && !data.duplicate) {
+        timesheet.refresh({ freshBadge: data.badgeId, freshTone: view === View.CHECKED_IN ? 'in' : 'out' });
+      }
     },
     onMetrics: (m) => {
       lastMetrics = m;
@@ -104,22 +102,11 @@ async function start({ ui, fmt, simulation, degradedLock }) {
     },
   });
 
-  admin = createAdmin({
-    store,
-    config,
-    fmt,
-    now: clock.now,
-    pinGate: createPinGate(config.admin.pin),
-    simulation,
-    ui,
-  });
-
   controller.probeStorage();
+  timesheet.refresh();
 
   scanner.start((event) => {
     if (event.type === 'status') ui.setScanner(event);
-    // An employee presenting a badge always takes priority over the records panel.
-    if ((event.type === 'presence' || event.type === 'result') && admin.isOpen()) admin.close();
     controller.handle(event);
   });
 
@@ -131,7 +118,7 @@ async function start({ ui, fmt, simulation, degradedLock }) {
       clock,
       faults,
       store,
-      admin,
+      timesheet,
       getMetrics: () => lastMetrics,
       refreshMetrics: (fn) => {
         onMetricsUpdate = fn;

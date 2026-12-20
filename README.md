@@ -22,7 +22,7 @@ The terminal records the **printed** employee name and badge ID, plus check-in a
 | Attendance logic (sessions, overnight shifts, duplicates, missed check-outs) | **Implemented**, automated tests |
 | Storage (localStorage, verified writes, failure handling, single window) | **Implemented**, automated and browser tests |
 | Excel export (SheetJS 0.20.3, bundled) | **Implemented**, verified with an independent reader (openpyxl) |
-| Optional PIN for records and export | **Implemented** (it only discourages casual access, see below) |
+| Live attendance timesheet on the dashboard | **Implemented**, updates after every check-in and check-out |
 | Simulated scanner and development tools | **Simulated**: fictional data only, development use |
 | Structured-text scanner adapter (keyboard-style output) | **Implemented, NOT verified with real hardware** |
 | Camera OCR adapter (Tesseract.js) | **Pending**: interface designed, not implemented |
@@ -75,8 +75,6 @@ The **Simulator** button in the banner opens these tools:
 - Inject storage faults (full, unverifiable write, unavailable).
 - Clear simulation records; view timing readouts.
 
-The simulation PIN is the fictional `2468`.
-
 **Public demo:** https://m-bilal-ahmed.github.io/Punch-In-TKS/ (simulation only).
 - `.github/workflows/deploy-demo.yml` rebuilds and republishes it on every push to `main`, using `npm run build:demo`.
 - It requires Settings → Pages → Source → **GitHub Actions**.
@@ -85,6 +83,17 @@ The simulation PIN is the fictional `2468`.
 ---
 
 ## How it works
+
+### Dashboard
+
+- **Left, about a quarter of the width:** the scanning terminal. It holds the scanner status, live clock, date, scan prompt and every scanning and feedback state.
+- **Right:** the attendance timesheet, permanently visible. It has one row per session, the most recent first, and the same four columns as the Excel export.
+  - It updates the moment a check-in or check-out is saved, and the changed row glows briefly in green (in) or blue (out).
+  - It scrolls on its own, with the column headers pinned.
+  - It shows up to 500 rows. The export always includes everything.
+- **Below about 960 px wide** (tablets in portrait, phones), the terminal stacks above the timesheet.
+
+> **Privacy trade-off (deliberate choice):** anyone standing at the terminal can see the names, badge IDs and times of recent sessions. Position the screen accordingly.
 
 ### Employee flow
 
@@ -135,7 +144,7 @@ One physical presentation produces exactly one event.
 When it is set (for example to `14`) and an open session is older than the limit:
 - The open session is **kept unchanged, with no check-out**.
 - The scan **starts a new session** (check-in). The employee sees *"Your previous check-in has no check-out recorded."*
-- The records view marks the old session **"No check-out recorded"**, and its Check-Out cell in Excel stays **empty**.
+- The timesheet marks the old session **"No check-out recorded"**, and its Check-Out cell in Excel stays **empty**.
 - **A check-out time is never invented, estimated or backdated.**
 
 ### Validation
@@ -166,7 +175,6 @@ There is no roster, so these checks reduce misreads instead:
 | `attendance.maxShiftHours` | `null` | Disabled until the policy is confirmed |
 | `display.confirmationMs` | `3000` | |
 | `display.locale`, `display.hour12` | `null` | System defaults |
-| `admin.pin` | `null` | See below |
 
 An invalid configuration shows a "Configuration error" screen explaining what is wrong.
 
@@ -193,7 +201,6 @@ Nothing below has been verified with hardware.
 
 How this adapter protects input:
 - Input slower than `maxKeyIntervalMs` per character counts as human typing and is discarded.
-- Keystrokes are ignored while the PIN field has focus.
 - The raw line is discarded straight after parsing.
 - This kind of scanner cannot report removal, so duplicates are blocked by the cooldown.
 
@@ -211,7 +218,7 @@ Only tested hardware counts as integrated.
 
 ## Excel export
 
-The **Excel icon** in the top-right corner opens the records view (behind the PIN, if one is set). Select **Export to Excel**.
+Click the **Excel icon** in the top-right corner. The `.xlsx` file downloads immediately, with no dialog or PIN, and a short notice confirms it.
 
 | Employee Name | Badge ID | Check-In | Check-Out |
 |---|---|---|---|
@@ -229,15 +236,9 @@ The **Excel icon** in the top-right corner opens the records view (behind the PI
 - The filename looks like `attendance_2026-12-19_1542.xlsx` (export date and time). Exporting **never changes or deletes** records.
 - The workbook is generated in the browser by **SheetJS 0.20.3**, from the official distribution (`cdn.sheetjs.com`) and bundled at `app/vendor/sheetjs/xlsx.mjs`. Its SHA-256 is `1a0fb062ee9781b13f6687371b202aaefc53b6ce55b530c027e01f9c087b77db`. 0.20.3 includes the fixes for CVE-2023-30533 and CVE-2024-22363. The outdated npm-registry package is not used.
 
-## Optional PIN
+## Access to records
 
-```bash
-npm run hash-pin -- 4826
-```
-
-Paste the printed `pin: { salt, hash }` into `admin.pin`. After 5 wrong attempts, entry locks for 30 seconds. The records panel closes after 2 minutes idle, or as soon as a badge is presented.
-
-> **Limitation:** this PIN only **discourages casual access**. It is checked in the browser. Anyone with developer tools or access to the machine can read the configuration and the stored records directly. It is not authentication.
+There is no PIN or login. The timesheet is on screen and the export is one click. Anyone with access to the terminal, or to the machine and its browser developer tools, can view and export the records. Control physical access to the terminal accordingly.
 
 ---
 
@@ -321,8 +322,8 @@ app/                       ← the only directory the server exposes
     validation.js          field validation
     storage.js             localStorage store (load / commit)
     export-xlsx.js         four-column workbook
-    admin.js               records view, PIN gate, export
-    ui.js  format.js  pin.js  instance-lock.js  boot-check.js
+    timesheet.js           live timesheet pane, one-click Excel export
+    ui.js  format.js  instance-lock.js  boot-check.js
     sim-panel.js           simulation tools (simulation mode only)
     scanner/
       scanner.js           adapter contract
@@ -335,6 +336,6 @@ config/
   simulation.config.js     development simulation configuration
 reference/Attendance.html  sanitised original prototype (design history; not served)
 tests/                     automated tests + openpyxl check
-tools/hash-pin.mjs         PIN hash generator
+tools/build-demo.mjs       builds the public simulation demo
 serve.mjs                  local static server (Node built-ins only)
 ```

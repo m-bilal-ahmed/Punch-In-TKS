@@ -11,7 +11,6 @@
     "start": "node serve.mjs",
     "simulate": "node serve.mjs --simulation",
     "test": "node --test \"tests/*.test.js\"",
-    "hash-pin": "node tools/hash-pin.mjs",
     "build:demo": "node tools/build-demo.mjs"
   }
 }

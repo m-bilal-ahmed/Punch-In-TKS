@@ -48,13 +48,4 @@ export default {
     locale: null,
     hour12: null,
   },
-
-  admin: {
-    /** Fictional development PIN "2468". Never reuse a real PIN here. */
-    pin: {
-      salt: 'c2ltdWxhdGlvbi1vbmx5',
-      hash: 'e19eae277ce7be568ee66888f0b0bf9a65380fcd442fb0febd8253802277a542',
-    },
-    idleCloseSeconds: 120,
-  },
 };

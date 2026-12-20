@@ -78,15 +78,4 @@ export default {
     /** true = 12-hour clock, false = 24-hour clock, null = locale default. */
     hour12: null,
   },
-
-  admin: {
-    /**
-     * Optional PIN gate for attendance records and Excel export.
-     * null = no PIN. To enable, run `npm run hash-pin -- <pin>` and paste the
-     * printed object here. A client-side PIN only discourages casual access.
-     */
-    pin: null,
-    /** Records panel closes automatically after this many idle seconds. */
-    idleCloseSeconds: 120,
-  },
 };

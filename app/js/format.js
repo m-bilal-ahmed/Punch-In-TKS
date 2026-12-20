@@ -6,6 +6,7 @@ export function createFormatter({ locale = null, hour12 = null } = {}) {
 
   const clockParts = new Intl.DateTimeFormat(loc, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: h12 });
   const longDate = new Intl.DateTimeFormat(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const shortDate = new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric' });
   const time = new Intl.DateTimeFormat(loc, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: h12 });
   const dateTime = new Intl.DateTimeFormat(loc, {
     day: '2-digit',
@@ -26,6 +27,7 @@ export function createFormatter({ locale = null, hour12 = null } = {}) {
     },
     longDate: (date) => longDate.format(date),
     time: (iso) => time.format(new Date(iso)),
+    date: (iso) => shortDate.format(new Date(iso)),
     dateTime: (iso) => dateTime.format(new Date(iso)),
   };
 }

@@ -54,7 +54,7 @@ function h(tag, props = {}, children = []) {
   return node;
 }
 
-export function mountSimulationPanel({ scanner, clock, faults, store, admin, getMetrics, refreshMetrics }) {
+export function mountSimulationPanel({ scanner, clock, faults, store, timesheet, getMetrics, refreshMetrics }) {
   const badgeSelect = h(
     'select',
     { ariaLabel: 'Fictional badge' },
@@ -83,6 +83,7 @@ export function mountSimulationPanel({ scanner, clock, faults, store, admin, get
 
   function shift(hours) {
     clock.offsetMs = hours === null ? 0 : clock.offsetMs + hours * 3600000;
+    timesheet.refresh();
     update();
   }
 
@@ -142,7 +143,7 @@ export function mountSimulationPanel({ scanner, clock, faults, store, admin, get
       btn('Clear simulation records', () => {
         if (confirm('Delete all SIMULATION sessions? Real attendance is stored separately and is not affected.')) {
           store._backend().removeItem(store.key);
-          admin.refresh();
+          timesheet.refresh();
           update();
         }
       }),
