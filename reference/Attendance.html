@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<!--
+  REFERENCE ONLY: sanitised copy of the original prototype, kept for design history.
+  Sample names and phone numbers were replaced with fictional values (555-01xx numbers are reserved for fiction).
+  Not part of the application and never served by serve.mjs.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline Employee Attendance Register</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-hover: #172554;
+      --accent: #0d9488;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --in-bg: #dcfce7;
+      --in-text: #166534;
+      --out-bg: #dbeafe;
+      --out-text: #1e40af;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1120px; margin: 0 auto; }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 18px 24px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    header h1 { font-size: 1.4rem; font-weight: 700; }
+    .header-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    #liveClock { font-size: 0.95rem; font-weight: 500; opacity: 0.9; }
+
+    .btn-manage {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-manage:hover { background: rgba(255, 255, 255, 0.28); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid var(--border);
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 16px;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: var(--text); }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+    input:focus, select:focus { outline: 2px solid var(--primary); border-color: transparent; }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-in { background: #16a34a; color: #fff; }
+    .btn-in:hover { background: #15803d; }
+    .btn-out { background: #2563eb; color: #fff; }
+    .btn-out:hover { background: #1d4ed8; }
+    .btn-save { background: var(--primary); color: #fff; }
+    .btn-save:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-secondary:hover { background: #cbd5e1; }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .toolbar-filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .toolbar-filters input { width: auto; min-width: 170px; padding: 7px 10px; font-size: 0.85rem; }
+
+    .btn-export { background: var(--accent); color: #fff; font-size: 0.85rem; padding: 8px 12px; }
+    .btn-export:hover { background: #0f766e; }
+    .btn-clear { background: #ef4444; color: #fff; font-size: 0.85rem; padding: 8px 12px; }
+    .btn-clear:hover { background: #dc2626; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; font-weight: 600; color: var(--muted); white-space: nowrap; }
+    tr:hover { background: #f8fafc; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .badge-in { background: var(--in-bg); color: var(--in-text); }
+    .badge-out { background: var(--out-bg); color: var(--out-text); }
+
+    .toast {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      display: none;
+    }
+    .toast.success { display: block; background: #dcfce7; color: #166534; }
+    .toast.error { display: block; background: #fee2e2; color: #991b1b; }
+    .empty-state { text-align: center; padding: 28px; color: var(--muted); }
+
+    /* Modal Styles */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .modal-header h2 { font-size: 1.2rem; color: var(--primary); }
+    .close-btn {
+      background: none;
+      font-size: 1.4rem;
+      color: var(--muted);
+      padding: 2px 8px;
+    }
+    .close-btn:hover { color: var(--text); }
+
+    .emp-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 600px) { .emp-form-grid { grid-template-columns: 1fr; } }
+
+    .action-btn {
+      padding: 4px 9px;
+      font-size: 0.78rem;
+      border-radius: 4px;
+      margin-right: 4px;
+    }
+    .btn-edit { background: #e0e7ff; color: #1e40af; }
+    .btn-del { background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <h1>Premises Attendance Register</h1>
+      <small>Offline Browser-Based Log System</small>
+    </div>
+    <div class="header-right">
+      <div id="liveClock"></div>
+      <button type="button" class="btn-manage" onclick="openEmpModal()">Manage Employees</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Entry / Exit Form -->
+    <section class="card">
+      <h2>Employee Entry / Exit</h2>
+      <form id="attendanceForm">
+        <div class="form-group">
+          <label for="empId">Employee ID *</label>
+          <input type="text" id="empId" list="empIdList" placeholder="Type or select ID (e.g., EMP-101)" oninput="autoFillEmployee()" required />
+          <datalist id="empIdList"></datalist>
+        </div>
+
+        <div class="form-group">
+          <label for="empName">Full Name *</label>
+          <input type="text" id="empName" placeholder="e.g., Alex Morgan" required />
+        </div>
+
+        <div class="form-group">
+          <label for="department">Department *</label>
+          <select id="department" required>
+            <option value="">Select Department</option>
+            <option value="Administration">Administration</option>
+            <option value="Engineering">Engineering</option>
+            <option value="Operations">Operations</option>
+            <option value="Sales & Marketing">Sales & Marketing</option>
+            <option value="HR & Finance">HR & Finance</option>
+            <option value="Security / Support">Security / Support</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Phone / Badge No. (Optional)</label>
+          <input type="text" id="phone" placeholder="e.g., 555-0100" />
+        </div>
+
+        <div class="form-group">
+          <label for="purpose">Purpose / Shift Note</label>
+          <input type="text" id="purpose" placeholder="e.g., Regular Shift / Client Visit" />
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn-in" onclick="logEntry('IN')">Check IN (Enter)</button>
+          <button type="button" class="btn-out" onclick="logEntry('OUT')">Check OUT (Exit)</button>
+        </div>
+
+        <div id="toast" class="toast"></div>
+      </form>
+    </section>
+
+    <!-- Register Table -->
+    <section class="card">
+      <div class="toolbar">
+        <h2>Daily Attendance Sheet</h2>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-export" onclick="exportCSV()">Export CSV</button>
+          <button class="btn-clear" onclick="clearAllRecords()">Clear All</button>
+        </div>
+      </div>
+
+      <div class="toolbar-filters">
+        <input type="date" id="filterDate" onchange="renderTable()" />
+        <input type="text" id="searchBox" oninput="renderTable()" placeholder="Search ID or Name..." />
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Emp ID</th>
+              <th>Name & Contact</th>
+              <th>Department</th>
+              <th>In Time</th>
+              <th>Out Time</th>
+              <th>Duration</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Manage Employees Modal -->
+<div id="empModal" class="modal-backdrop" onclick="if(event.target === this) closeEmpModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Manage Employee Directory</h2>
+      <button type="button" class="close-btn" onclick="closeEmpModal()">&times;</button>
+    </div>
+
+    <form id="empDirectoryForm" onsubmit="saveEmployee(event)">
+      <input type="hidden" id="editingOriginalId" />
+      <div class="emp-form-grid">
+        <div>
+          <label for="dirEmpId">Employee ID *</label>
+          <input type="text" id="dirEmpId" placeholder="e.g., EMP-104" required />
+        </div>
+        <div>
+          <label for="dirEmpName">Full Name *</label>
+          <input type="text" id="dirEmpName" placeholder="e.g., Jordan Lee" required />
+        </div>
+        <div>
+          <label for="dirDept">Department *</label>
+          <select id="dirDept" required>
+            <option value="">Select Department</option>
+            <option value="Administration">Administration</option>
+            <option value="Engineering">Engineering</option>
+            <option value="Operations">Operations</option>
+            <option value="Sales & Marketing">Sales & Marketing</option>
+            <option value="HR & Finance">HR & Finance</option>
+            <option value="Security / Support">Security / Support</option>
+          </select>
+        </div>
+        <div>
+          <label for="dirPhone">Phone / Badge No.</label>
+          <input type="text" id="dirPhone" placeholder="e.g., 555-0100" />
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; margin-bottom:18px;">
+        <button type="submit" class="btn-save" id="dirSubmitBtn">Add Employee</button>
+        <button type="button" class="btn-secondary" id="dirCancelEditBtn" style="display:none;" onclick="resetEmpForm()">Cancel Edit</button>
+      </div>
+    </form>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Emp ID</th>
+            <th>Name</th>
+            <th>Department</th>
+            <th>Phone / Badge</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="empTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const RECORDS_KEY = 'offline_attendance_records_v2';
+  const DIRECTORY_KEY = 'offline_employee_directory_v1';
+
+  // Starter sample employees (only loaded the very first time)
+  const DEFAULT_EMPLOYEES = {
+    'EMP-101': { name: 'Alex Morgan', department: 'Engineering', phone: '555-0101' },
+    'EMP-102': { name: 'Jordan Lee', department: 'HR & Finance', phone: '555-0102' },
+    'EMP-103': { name: 'Priya Natarajan', department: 'Operations', phone: '555-0103' }
+  };
+
+  function getDirectory() {
+    const saved = localStorage.getItem(DIRECTORY_KEY);
+    if (!saved) {
+      localStorage.setItem(DIRECTORY_KEY, JSON.stringify(DEFAULT_EMPLOYEES));
+      return { ...DEFAULT_EMPLOYEES };
+    }
+    return JSON.parse(saved);
+  }
+
+  function saveDirectory(dir) {
+    localStorage.setItem(DIRECTORY_KEY, JSON.stringify(dir));
+    refreshDatalist();
+  }
+
+  function refreshDatalist() {
+    const dir = getDirectory();
+    const list = document.getElementById('empIdList');
+    list.innerHTML = Object.keys(dir)
+      .sort()
+      .map(id => `<option value="${id}">${dir[id].name} (${dir[id].department})</option>`)
+      .join('');
+  }
+
+  // Modal Controls
+  function openEmpModal() {
+    resetEmpForm();
+    renderDirectoryTable();
+    document.getElementById('empModal').classList.add('open');
+  }
+
+  function closeEmpModal() {
+    document.getElementById('empModal').classList.remove('open');
+  }
+
+  function saveEmployee(e) {
+    e.preventDefault();
+    const id = document.getElementById('dirEmpId').value.trim().toUpperCase();
+    const name = document.getElementById('dirEmpName').value.trim();
+    const department = document.getElementById('dirDept').value;
+    const phone = document.getElementById('dirPhone').value.trim();
+    const originalId = document.getElementById('editingOriginalId').value;
+
+    if (!id || !name || !department) return;
+
+    const dir = getDirectory();
+
+    // If ID was changed during edit, remove old key
+    if (originalId && originalId !== id) {
+      delete dir[originalId];
+    }
+
+    dir[id] = { name, department, phone };
+    saveDirectory(dir);
+    resetEmpForm();
+    renderDirectoryTable();
+  }
+
+  function editEmployee(id) {
+    const dir = getDirectory();
+    const emp = dir[id];
+    if (!emp) return;
+
+    document.getElementById('editingOriginalId').value = id;
+    document.getElementById('dirEmpId').value = id;
+    document.getElementById('dirEmpName').value = emp.name;
+    document.getElementById('dirDept').value = emp.department;
+    document.getElementById('dirPhone').value = emp.phone || '';
+
+    document.getElementById('dirSubmitBtn').textContent = 'Update Employee';
+    document.getElementById('dirCancelEditBtn').style.display = 'inline-block';
+  }
+
+  function deleteEmployee(id) {
+    if (!confirm(`Remove employee ${id} from the directory? (Past attendance logs will remain intact.)`)) return;
+    const dir = getDirectory();
+    delete dir[id];
+    saveDirectory(dir);
+    renderDirectoryTable();
+  }
+
+  function resetEmpForm() {
+    document.getElementById('empDirectoryForm').reset();
+    document.getElementById('editingOriginalId').value = '';
+    document.getElementById('dirSubmitBtn').textContent = 'Add Employee';
+    document.getElementById('dirCancelEditBtn').style.display = 'none';
+  }
+
+  function renderDirectoryTable() {
+    const dir = getDirectory();
+    const ids = Object.keys(dir).sort();
+    const tbody = document.getElementById('empTableBody');
+
+    if (ids.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No saved employees yet. Add one above.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = ids.map(id => {
+      const emp = dir[id];
+      return `
+        <tr>
+          <td><strong>${id}</strong></td>
+          <td>${emp.name}</td>
+          <td>${emp.department}</td>
+          <td>${emp.phone || '—'}</td>
+          <td>
+            <button type="button" class="action-btn btn-edit" onclick="editEmployee('${id}')">Edit</button>
+            <button type="button" class="action-btn btn-del" onclick="deleteEmployee('${id}')">Delete</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // Auto-fill when typing or picking an Employee ID
+  function autoFillEmployee() {
+    const id = document.getElementById('empId').value.trim().toUpperCase();
+    const dir = getDirectory();
+    const nameField = document.getElementById('empName');
+    const deptField = document.getElementById('department');
+    const phoneField = document.getElementById('phone');
+
+    if (dir[id]) {
+      nameField.value = dir[id].name;
+      deptField.value = dir[id].department;
+      phoneField.value = dir[id].phone || '';
+      return;
+    }
+
+    const pastRecord = getRecords().find(r => r.empId === id);
+    if (pastRecord) {
+      nameField.value = pastRecord.empName;
+      deptField.value = pastRecord.department;
+      phoneField.value = pastRecord.phone || '';
+    }
+  }
+
+  // Live Clock
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('liveClock').textContent = now.toLocaleString('en-IN', {
+      weekday: 'short', year: 'numeric', month: 'short', day: 'numeric',
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  function getTodayISO() {
+    const now = new Date();
+    const offset = now.getTimezoneOffset() * 60000;
+    return new Date(now - offset).toISOString().split('T')[0];
+  }
+  document.getElementById('filterDate').value = getTodayISO();
+
+  function getRecords() {
+    return JSON.parse(localStorage.getItem(RECORDS_KEY) || '[]');
+  }
+
+  function saveRecords(records) {
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+  }
+
+  function showToast(msg, type) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.className = `toast ${type}`;
+    setTimeout(() => { toast.style.display = 'none'; toast.className = 'toast'; }, 3500);
+  }
+
+  function formatTime(isoString) {
+    if (!isoString) return '—';
+    return new Date(isoString).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  function calcDuration(inISO, outISO) {
+    if (!inISO || !outISO) return '—';
+    const diffMs = new Date(outISO) - new Date(inISO);
+    if (diffMs < 0) return '—';
+    const hrs = Math.floor(diffMs / 3600000);
+    const mins = Math.floor((diffMs % 3600000) / 60000);
+    return `${hrs}h ${mins}m`;
+  }
+
+  function logEntry(type) {
+    const empId = document.getElementById('empId').value.trim().toUpperCase();
+    const empName = document.getElementById('empName').value.trim();
+    const department = document.getElementById('department').value;
+    const phone = document.getElementById('phone').value.trim();
+    const purpose = document.getElementById('purpose').value.trim();
+
+    if (!empId || !empName || !department) {
+      showToast('Please fill in Employee ID, Name, and Department.', 'error');
+      return;
+    }
+
+    const records = getRecords();
+    const today = getTodayISO();
+    const nowISO = new Date().toISOString();
+
+    if (type === 'IN') {
+      const activeSession = records.find(r => r.empId === empId && r.date === today && !r.outTime);
+      if (activeSession) {
+        showToast(`${empName} (${empId}) is already checked IN today.`, 'error');
+        return;
+      }
+
+      records.unshift({
+        id: Date.now(),
+        date: today,
+        empId,
+        empName,
+        department,
+        phone,
+        purpose: purpose || 'Regular Shift',
+        inTime: nowISO,
+        outTime: null
+      });
+
+      saveRecords(records);
+      showToast(`Checked IN: ${empName} at ${formatTime(nowISO)}`, 'success');
+    }
+
+    if (type === 'OUT') {
+      const openRecord = records.find(r => r.empId === empId && r.date === today && !r.outTime);
+      if (!openRecord) {
+        showToast(`No active Check-IN found today for ID: ${empId}`, 'error');
+        return;
+      }
+
+      openRecord.outTime = nowISO;
+      saveRecords(records);
+      showToast(`Checked OUT: ${openRecord.empName} at ${formatTime(nowISO)}`, 'success');
+    }
+
+    document.getElementById('attendanceForm').reset();
+    document.getElementById('filterDate').value = today;
+    renderTable();
+  }
+
+  function renderTable() {
+    const records = getRecords();
+    const filterDate = document.getElementById('filterDate').value;
+    const query = document.getElementById('searchBox').value.trim().toLowerCase();
+    const tbody = document.getElementById('tableBody');
+
+    const filtered = records.filter(r => {
+      const matchesDate = !filterDate || r.date === filterDate;
+      const matchesQuery = !query ||
+        r.empId.toLowerCase().includes(query) ||
+        r.empName.toLowerCase().includes(query) ||
+        r.department.toLowerCase().includes(query);
+      return matchesDate && matchesQuery;
+    });
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No attendance records found.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(r => {
+      const isOut = Boolean(r.outTime);
+      return `
+        <tr>
+          <td>${r.date}</td>
+          <td><strong>${r.empId}</strong></td>
+          <td>
+            ${r.empName}
+            <br><small style="color:#64748b">${r.phone ? r.phone + ' • ' : ''}${r.purpose}</small>
+          </td>
+          <td>${r.department}</td>
+          <td>${formatTime(r.inTime)}</td>
+          <td>${formatTime(r.outTime)}</td>
+          <td>${calcDuration(r.inTime, r.outTime)}</td>
+          <td>
+            <span class="badge ${isOut ? 'badge-out' : 'badge-in'}">
+              ${isOut ? 'Completed' : 'Inside Premises'}
+            </span>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function exportCSV() {
+    const records = getRecords();
+    if (records.length === 0) {
+      showToast('No records available to export.', 'error');
+      return;
+    }
+
+    const headers = ['Date', 'Employee ID', 'Name', 'Phone', 'Department', 'Note', 'In Time', 'Out Time', 'Duration', 'Status'];
+    const rows = records.map(r => [
+      r.date,
+      `"${r.empId}"`,
+      `"${r.empName}"`,
+      `"${r.phone || ''}"`,
+      `"${r.department}"`,
+      `"${r.purpose}"`,
+      `"${formatTime(r.inTime)}"`,
+      `"${formatTime(r.outTime)}"`,
+      `"${calcDuration(r.inTime, r.outTime)}"`,
+      r.outTime ? 'Completed' : 'Inside Premises'
+    ]);
+
+    const csvContent = [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `attendance_register_${getTodayISO()}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function clearAllRecords() {
+    if (confirm('Delete ALL stored attendance records permanently? Export CSV first if needed.')) {
+      localStorage.removeItem(RECORDS_KEY);
+      renderTable();
+      showToast('All attendance logs cleared.', 'success');
+    }
+  }
+
+  // Initialize
+  refreshDatalist();
+  renderTable();
+</script>
+</body>
+</html>

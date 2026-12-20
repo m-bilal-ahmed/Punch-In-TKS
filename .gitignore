@@ -1,0 +1,14 @@
+# Original prototype: contains sample names/phone numbers that may be real.
+# A sanitised copy lives in reference/Attendance.html.
+/Attendance.html
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Never commit exported attendance or local browser data
+*.xlsx
+node_modules/
+
+# Generated simulation demo (published to the gh-pages branch)
+demo-site/
