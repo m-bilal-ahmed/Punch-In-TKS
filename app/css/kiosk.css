@@ -586,7 +586,6 @@ body[data-view='boot'] .panel { visibility: hidden; }
 .sheet-table td {
   height: 54px;
   padding: 8px 16px;
-  border-bottom: 1px solid var(--line);
   color: var(--text-2);
   vertical-align: middle;
 }
@@ -596,8 +595,11 @@ body[data-view='boot'] .panel { visibility: hidden; }
 .sheet-table th:last-child,
 .sheet-table td:last-child { padding-right: var(--pane-pad); }
 
+/* Rows are separated by faint alternating shading rather than 1px hairlines:
+   hairlines vanish unpredictably at fractional zoom / display scaling. */
 .sheet-table tbody tr { transition: background-color 0.2s var(--ease); }
-.sheet-table tbody tr:hover { background: rgb(255 255 255 / 0.02); }
+.sheet-table tbody tr:nth-child(even) { background: rgb(255 255 255 / 0.022); }
+.sheet-table tbody tr:hover { background: rgb(255 255 255 / 0.045); }
 
 .sheet-table td.col-name { color: var(--text); font-weight: 500; overflow-wrap: anywhere; }
 .sheet-table td.col-id {
